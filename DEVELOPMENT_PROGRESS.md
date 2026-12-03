@@ -215,7 +215,8 @@ recorded below when complete.
 - Remote AI and threat intelligence are opt-in advisory features.
 - Quarantine preserves files for review and restore; it is not destruction.
 - Packaged executables are not code-signed by this repository.
-- The workspace is not a Git repository; there are no commits or pushes.
+- There is no installer or auto-updater; the release is a portable one-folder
+  build delivered as a ZIP.
 
 ---
 
@@ -226,7 +227,7 @@ one-folder build.
 
 ```text
 COMPILE_OK
-27 passed, 1 skipped in 1.26s
+27 passed, 1 skipped in 1.47s
 SMOKE_OK
 ```
 
@@ -245,6 +246,9 @@ Build complete!
 dist\SENTINEL-V2\SENTINEL.exe
 dist\SENTINEL-V2\SENTINEL-GUI.exe
 ```
+
+The rebuilt package was produced from commit `2174b47` (UI polish pass) and
+re-uploaded to the `v2.0.0` GitHub release together with a fresh ZIP archive.
 
 Packaged CLI checks with an isolated `SENTINEL_HOME`:
 
