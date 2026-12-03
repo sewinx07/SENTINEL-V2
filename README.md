@@ -111,6 +111,12 @@ All long-running work runs on background threads. The UI receives queued Qt
 signals; it does not poll fabricated progress values. When a total is unknown,
 the interface explicitly shows indeterminate progress.
 
+The visual system uses layered gradient surfaces, a teal accent reserved for
+actions and healthy states, adaptive dark/light palettes and short Qt easing
+animations: page fades, sliding notification banners, an animated posture
+gauge, hover elevation on metric cards and smooth per-pixel table scrolling.
+Motion never substitutes for real data or progress.
+
 Keyboard shortcuts: `Ctrl+1` … `Ctrl+0` switch the main pages and `Ctrl+,`
 opens Settings.
 

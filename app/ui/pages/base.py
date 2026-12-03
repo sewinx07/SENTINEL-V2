@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from app.ui.workers import cancel_tasks, start_task
@@ -19,9 +20,10 @@ class BasePage(QWidget):
         self.services = services
         self.bridge = bridge
         self.setObjectName("PageHost")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.root = QVBoxLayout(self)
-        self.root.setContentsMargins(26, 22, 26, 22)
-        self.root.setSpacing(16)
+        self.root.setContentsMargins(28, 24, 28, 24)
+        self.root.setSpacing(18)
 
     # ------------------------------------------------------------------ hooks
     def on_show(self) -> None:

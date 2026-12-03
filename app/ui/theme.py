@@ -4,6 +4,10 @@ The interface is built around the SENTINEL palette: near-black surfaces, a
 muted blue-grey text ramp and a single teal accent reserved for actions and
 healthy states.  Severity colours are the only other saturated hues so that
 findings read quickly.
+
+The stylesheet deliberately favours layered gradients over flat fills.  Qt
+does not support CSS transitions, so motion is implemented with Qt animation
+classes in :mod:`app.ui.components` and :mod:`app.ui.main_window`.
 """
 
 from __future__ import annotations
@@ -103,22 +107,46 @@ def rgba(hex_color: str, alpha: float) -> str:
     return f"rgba({r},{g},{b},{alpha:.3f})"
 
 
+def _gradient(top: str, bottom: str) -> str:
+    return (f"qlineargradient(x1:0, y1:0, x2:0, y2:1, "
+            f"stop:0 {top}, stop:1 {bottom})")
+
+
 def build_stylesheet(p: Palette, scale: float = 1.0) -> str:
     base = max(9, round(13 * scale))
     small = max(8, round(11 * scale))
     title = max(18, round(24 * scale))
     stat = max(22, round(30 * scale))
+    radius = 12
+
+    dark = p.name == "dark"
+    card_fill = _gradient(p.surface, p.surface_alt if dark else p.surface)
+    card_fill_soft = _gradient(p.surface_alt if dark else p.surface, p.surface)
+    stat_fill = _gradient(
+        p.surface_alt if dark else p.surface,
+        p.surface if dark else p.surface_alt,
+    )
+    nav_fill = _gradient(p.nav, p.bg)
+    topbar_fill = _gradient(p.bg, p.nav)
+    page_fill = _gradient(p.bg, p.nav if dark else p.bg)
+    accent_fill = _gradient(p.accent_hover, p.accent)
+    active_fill = _gradient(rgba(p.accent, 0.22), rgba(p.accent, 0.07))
+    header_fill = _gradient(p.surface_alt, p.surface_alt if dark else p.surface)
+
     return f"""
     * {{
         outline: 0;
     }}
     QWidget {{
         color: {p.text};
-        font-family: "Segoe UI", "Inter", sans-serif;
+        font-family: "Segoe UI Variable Text", "Segoe UI", "Inter", sans-serif;
         font-size: {base}px;
     }}
-    QMainWindow, QWidget#AppRoot, QWidget#PageHost {{
+    QMainWindow, QWidget#AppRoot {{
         background: {p.bg};
+    }}
+    QWidget#PageHost {{
+        background: {page_fill};
     }}
     QDialog {{
         background: {p.surface};
@@ -127,13 +155,13 @@ def build_stylesheet(p: Palette, scale: float = 1.0) -> str:
         background: {p.surface_alt};
         color: {p.text};
         border: 1px solid {p.border_strong};
-        border-radius: 6px;
-        padding: 6px 9px;
+        border-radius: 7px;
+        padding: 7px 10px;
     }}
 
     /* ---------------------------------------------------------- navigation */
     QWidget#Sidebar {{
-        background: {p.nav};
+        background: {nav_fill};
         border-right: 1px solid {p.border};
     }}
     QLabel#BrandName {{
@@ -156,20 +184,26 @@ def build_stylesheet(p: Palette, scale: float = 1.0) -> str:
     }}
     QPushButton#NavButton {{
         text-align: left;
-        padding: 9px 12px;
+        padding: 9px 12px 9px 13px;
         border: 1px solid transparent;
-        border-radius: 8px;
+        border-left: 2px solid transparent;
+        border-radius: 9px;
         background: transparent;
         color: {p.muted};
         font-size: {base}px;
     }}
     QPushButton#NavButton:hover {{
-        background: {p.surface};
+        background: {rgba(p.text, 0.045)};
         color: {p.text};
+        border-color: transparent;
+    }}
+    QPushButton#NavButton:pressed {{
+        background: {rgba(p.accent, 0.10)};
     }}
     QPushButton#NavButton[active="true"] {{
-        background: {rgba(p.accent, 0.13)};
-        border-color: {rgba(p.accent, 0.22)};
+        background: {active_fill};
+        border: 1px solid {rgba(p.accent, 0.24)};
+        border-left: 2px solid {p.accent};
         color: {p.text};
         font-weight: 600;
     }}
@@ -180,7 +214,7 @@ def build_stylesheet(p: Palette, scale: float = 1.0) -> str:
 
     /* ---------------------------------------------------------------- chrome */
     QWidget#TopBar {{
-        background: {p.bg};
+        background: {topbar_fill};
         border-bottom: 1px solid {p.border};
     }}
     QLabel#PageTitle {{
@@ -221,37 +255,60 @@ def build_stylesheet(p: Palette, scale: float = 1.0) -> str:
         font-size: {max(14, round(16 * scale))}px;
         font-weight: 600;
     }}
+    QLabel#StatusDot {{
+        color: {p.accent};
+        font-size: {max(12, round(14 * scale))}px;
+    }}
     QFrame#Divider {{
         background: {p.border};
         max-height: 1px;
         border: none;
     }}
     QFrame#Card {{
-        background: {p.surface};
+        background: {card_fill};
         border: 1px solid {p.border};
-        border-radius: 12px;
+        border-radius: {radius}px;
+    }}
+    QFrame#Card:hover {{
+        border-color: {p.border_strong};
     }}
     QFrame#StatCard {{
-        background: {p.surface};
+        background: {stat_fill};
         border: 1px solid {p.border};
-        border-radius: 12px;
+        border-radius: {radius}px;
     }}
     QFrame#StatCard:hover {{
-        border-color: {p.border_strong};
+        border-color: {rgba(p.accent, 0.42)};
+        background: {card_fill_soft};
+    }}
+    QFrame#AccentStrip {{
+        border: none;
+        border-radius: 2px;
+        max-height: 3px;
+    }}
+    QFrame#StatIcon {{
+        background: {rgba(p.accent, 0.10)};
+        border: 1px solid {rgba(p.accent, 0.16)};
+        border-radius: 8px;
+    }}
+    QFrame#EmptyIcon {{
+        background: {rgba(p.accent, 0.07)};
+        border: 1px solid {rgba(p.accent, 0.16)};
+        border-radius: 28px;
     }}
     QFrame#Toolbar {{
         background: transparent;
         border: none;
     }}
     QFrame#Banner {{
-        border-radius: 9px;
+        border-radius: 10px;
         border: 1px solid {p.border_strong};
         background: {p.surface_alt};
     }}
 
     /* ---------------------------------------------------------------- buttons */
     QPushButton {{
-        background: {p.surface};
+        background: {card_fill_soft};
         border: 1px solid {p.border};
         border-radius: 8px;
         padding: 7px 14px;
@@ -265,20 +322,27 @@ def build_stylesheet(p: Palette, scale: float = 1.0) -> str:
     QPushButton:pressed {{
         background: {p.bg};
     }}
+    QPushButton:focus {{
+        border-color: {rgba(p.accent, 0.55)};
+    }}
     QPushButton:disabled {{
         color: {p.faint};
         background: {p.surface_alt};
         border-color: {p.border};
     }}
     QPushButton#PrimaryButton {{
-        background: {p.accent};
+        background: {accent_fill};
         border: 1px solid {p.accent};
         color: {p.accent_text};
         font-weight: 600;
+        padding: 7px 16px;
     }}
     QPushButton#PrimaryButton:hover {{
         background: {p.accent_hover};
         border-color: {p.accent_hover};
+    }}
+    QPushButton#PrimaryButton:pressed {{
+        background: {p.accent};
     }}
     QPushButton#PrimaryButton:disabled {{
         background: {rgba(p.accent, 0.35)};
@@ -313,8 +377,11 @@ def build_stylesheet(p: Palette, scale: float = 1.0) -> str:
         padding: 6px;
     }}
     QPushButton#IconButton:hover {{
-        background: {p.surface_alt};
+        background: {rgba(p.text, 0.06)};
         border-color: {p.border};
+    }}
+    QPushButton#IconButton:pressed {{
+        background: {rgba(p.accent, 0.12)};
     }}
     QPushButton#SegmentButton {{
         background: transparent;
@@ -323,6 +390,10 @@ def build_stylesheet(p: Palette, scale: float = 1.0) -> str:
         padding: 5px 11px;
         border-radius: 7px;
         font-size: {small}px;
+    }}
+    QPushButton#SegmentButton:hover {{
+        color: {p.text};
+        border-color: {p.border_strong};
     }}
     QPushButton#SegmentButton:checked {{
         background: {rgba(p.accent, 0.14)};
@@ -342,9 +413,14 @@ def build_stylesheet(p: Palette, scale: float = 1.0) -> str:
         selection-color: {p.text};
         min-height: 18px;
     }}
+    QLineEdit:hover, QPlainTextEdit:hover, QTextEdit:hover, QSpinBox:hover,
+    QDoubleSpinBox:hover, QComboBox:hover {{
+        border-color: {p.border_strong};
+    }}
     QLineEdit:focus, QPlainTextEdit:focus, QTextEdit:focus, QSpinBox:focus,
     QDoubleSpinBox:focus, QComboBox:focus {{
         border-color: {p.accent};
+        background: {p.surface_alt if dark else p.surface};
     }}
     QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled {{
         color: {p.faint};
@@ -384,18 +460,18 @@ def build_stylesheet(p: Palette, scale: float = 1.0) -> str:
     QRadioButton::indicator {{
         border-radius: 8px;
     }}
-    QCheckBox::indicator:checked, QRadioButton::indicator:checked {{
-        background: {p.accent};
+    QCheckBox::indicator:hover, QRadioButton::indicator:hover {{
         border-color: {p.accent};
     }}
-    QCheckBox::indicator:hover, QRadioButton::indicator:hover {{
+    QCheckBox::indicator:checked, QRadioButton::indicator:checked {{
+        background: {p.accent};
         border-color: {p.accent};
     }}
 
     /* ----------------------------------------------------------------- tables */
     QTableWidget, QTableView {{
         background: {p.surface};
-        alternate-background-color: {p.surface_alt};
+        alternate-background-color: {p.surface_alt if dark else "#F8FAFC"};
         border: 1px solid {p.border};
         border-radius: 10px;
         gridline-color: {p.border};
@@ -406,18 +482,24 @@ def build_stylesheet(p: Palette, scale: float = 1.0) -> str:
         padding: 6px 8px;
         border: none;
     }}
+    QTableWidget::item:hover, QTableView::item:hover {{
+        background: {rgba(p.accent, 0.055)};
+    }}
     QTableWidget::item:selected, QTableView::item:selected {{
-        background: {rgba(p.accent, 0.13)};
+        background: {rgba(p.accent, 0.14)};
         color: {p.text};
     }}
     QHeaderView::section {{
-        background: {p.surface_alt};
+        background: {header_fill};
         color: {p.muted};
         border: none;
         border-bottom: 1px solid {p.border};
         padding: 8px 8px;
         font-size: {small}px;
         font-weight: 600;
+    }}
+    QHeaderView::section:hover {{
+        color: {p.text};
     }}
     QTableCornerButton::section {{
         background: {p.surface_alt};
@@ -443,15 +525,15 @@ def build_stylesheet(p: Palette, scale: float = 1.0) -> str:
     QProgressBar {{
         background: {p.surface_alt};
         border: 1px solid {p.border};
-        border-radius: 5px;
-        height: 10px;
+        border-radius: 6px;
+        height: 12px;
         text-align: center;
         color: {p.muted};
         font-size: {small}px;
     }}
     QProgressBar::chunk {{
-        background: {p.accent};
-        border-radius: 4px;
+        background: {accent_fill};
+        border-radius: 5px;
     }}
     QTabWidget::pane {{
         border: 1px solid {p.border};
@@ -490,13 +572,13 @@ def build_stylesheet(p: Palette, scale: float = 1.0) -> str:
     }}
     QScrollBar:vertical {{
         background: transparent;
-        width: 10px;
+        width: 11px;
         margin: 2px;
     }}
     QScrollBar::handle:vertical {{
         background: {p.border_strong};
         border-radius: 4px;
-        min-height: 28px;
+        min-height: 30px;
     }}
     QScrollBar::handle:vertical:hover {{
         background: {p.faint};
@@ -506,13 +588,16 @@ def build_stylesheet(p: Palette, scale: float = 1.0) -> str:
     }}
     QScrollBar:horizontal {{
         background: transparent;
-        height: 10px;
+        height: 11px;
         margin: 2px;
     }}
     QScrollBar::handle:horizontal {{
         background: {p.border_strong};
         border-radius: 4px;
-        min-width: 28px;
+        min-width: 30px;
+    }}
+    QScrollBar::handle:horizontal:hover {{
+        background: {p.faint};
     }}
     QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {{
         width: 0;
@@ -520,12 +605,12 @@ def build_stylesheet(p: Palette, scale: float = 1.0) -> str:
     QMenu {{
         background: {p.surface_alt};
         border: 1px solid {p.border_strong};
-        border-radius: 8px;
-        padding: 5px;
+        border-radius: 9px;
+        padding: 6px;
     }}
     QMenu::item {{
         padding: 7px 22px 7px 12px;
-        border-radius: 5px;
+        border-radius: 6px;
         color: {p.text};
     }}
     QMenu::item:selected {{
@@ -556,6 +641,7 @@ def build_stylesheet(p: Palette, scale: float = 1.0) -> str:
         padding: 12px;
         color: {p.muted};
         font-weight: 600;
+        background: {card_fill_soft};
     }}
     QGroupBox::title {{
         subcontrol-origin: margin;
@@ -578,7 +664,7 @@ def build_stylesheet(p: Palette, scale: float = 1.0) -> str:
     }}
     QLabel#Badge[severity="high"] {{
         background: {rgba("#FF7B5C", 0.15)};
-        color: {"#FF8E74" if p.name == "dark" else "#C74A22"};
+        color: {"#FF8E74" if dark else "#C74A22"};
         border: 1px solid {rgba("#FF7B5C", 0.30)};
     }}
     QLabel#Badge[severity="medium"] {{
@@ -634,7 +720,8 @@ def build_stylesheet(p: Palette, scale: float = 1.0) -> str:
 def apply_theme(app: QApplication, theme_name: str = "dark", scale: float = 1.0) -> Palette:
     palette = palette_for(theme_name)
     app.setStyle("Fusion")
-    font = QFont("Segoe UI", max(9, round(10 * scale)))
+    font = QFont("Segoe UI Variable Text")
+    font.setPointSizeF(max(9.0, 10.0 * scale))
     app.setFont(font)
     qpalette = QPalette()
     qpalette.setColor(QPalette.ColorRole.Window, QColor(palette.bg))

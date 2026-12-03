@@ -5,11 +5,12 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from PySide6.QtCore import QSize, Qt
-from PySide6.QtGui import QAction, QCloseEvent, QKeySequence, QShortcut
+from PySide6.QtCore import QEasingCurve, QPropertyAnimation, QSize, Qt
+from PySide6.QtGui import QAction, QCloseEvent, QColor, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
-    QApplication, QButtonGroup, QFrame, QHBoxLayout, QLabel, QMainWindow, QMenu,
-    QPushButton, QStackedWidget, QSystemTrayIcon, QVBoxLayout, QWidget,
+    QApplication, QButtonGroup, QFrame, QGraphicsDropShadowEffect, QGraphicsOpacityEffect,
+    QHBoxLayout, QLabel, QMainWindow, QMenu, QPushButton, QStackedWidget,
+    QSystemTrayIcon, QVBoxLayout, QWidget,
 )
 
 from app import paths, version
@@ -86,6 +87,9 @@ class MainWindow(QMainWindow):
         self._shutting_down = False
         self._unread = 0
         self._rebuilding = False
+        self._page_animation: QPropertyAnimation | None = None
+        self._page_effect: QGraphicsOpacityEffect | None = None
+        self._fade_page_widget: QWidget | None = None
 
         self.setObjectName("AppRoot")
         self.setWindowTitle(f"{version.APP_NAME} — Local Security Analysis")
@@ -95,6 +99,7 @@ class MainWindow(QMainWindow):
 
         central = QWidget()
         central.setObjectName("AppRoot")
+        central.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setCentralWidget(central)
         root = QHBoxLayout(central)
         root.setContentsMargins(0, 0, 0, 0)
@@ -133,6 +138,7 @@ class MainWindow(QMainWindow):
     def _build_sidebar(self) -> QWidget:
         sidebar = QWidget()
         sidebar.setObjectName("Sidebar")
+        sidebar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         sidebar.setFixedWidth(236)
         layout = QVBoxLayout(sidebar)
         layout.setContentsMargins(14, 18, 14, 14)
@@ -143,6 +149,13 @@ class MainWindow(QMainWindow):
         self.logo_label = QLabel()
         self.logo_label.setPixmap(icons.logo(34))
         self.logo_label.setFixedSize(36, 36)
+        self._logo_glow = QGraphicsDropShadowEffect(self.logo_label)
+        self._logo_glow.setBlurRadius(26)
+        self._logo_glow.setOffset(0, 0)
+        glow_color = QColor(theme.current_palette().accent)
+        glow_color.setAlpha(115)
+        self._logo_glow.setColor(glow_color)
+        self.logo_label.setGraphicsEffect(self._logo_glow)
         brand.addWidget(self.logo_label)
         text = QVBoxLayout()
         text.setSpacing(0)
@@ -193,6 +206,7 @@ class MainWindow(QMainWindow):
     def _build_topbar(self) -> QWidget:
         bar = QWidget()
         bar.setObjectName("TopBar")
+        bar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         bar.setFixedHeight(58)
         layout = QHBoxLayout(bar)
         layout.setContentsMargins(22, 8, 18, 8)
@@ -207,6 +221,9 @@ class MainWindow(QMainWindow):
         layout.addWidget(local_badge)
         layout.addStretch(1)
 
+        self.status_dot = components.label("●", "StatusDot")
+        self.status_dot.setToolTip("Live watcher state")
+        layout.addWidget(self.status_dot)
         self.top_status_label = components.label("", "Muted")
         layout.addWidget(self.top_status_label)
 
@@ -280,6 +297,7 @@ class MainWindow(QMainWindow):
     def _error_page(self, page_id: str, exc: Exception) -> QWidget:
         widget = QWidget()
         widget.setObjectName("PageHost")
+        widget.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         layout = QVBoxLayout(widget)
         layout.setContentsMargins(26, 22, 26, 22)
         layout.addStretch(1)
@@ -308,6 +326,7 @@ class MainWindow(QMainWindow):
         self._current_page = page_id
         self.services.state.current_page = page_id
         self.stack.setCurrentWidget(page)
+        self._fade_page(page)
         self.top_page_label.setText(getattr(page, "nav_title", page_id.title()))
         self._refresh_nav_icons()
         if hasattr(page, "on_show"):
@@ -317,6 +336,47 @@ class MainWindow(QMainWindow):
                 log.exception("on_show failed for %s", page_id)
                 self._show_status(f"Page refresh failed: {exc}")
         self._refresh_top_status()
+
+    def _fade_page(self, page: QWidget) -> None:
+        self._clear_page_fade()
+        effect = QGraphicsOpacityEffect(page)
+        effect.setOpacity(0.0)
+        page.setGraphicsEffect(effect)
+        animation = QPropertyAnimation(effect, b"opacity", self)
+        animation.setDuration(190)
+        animation.setStartValue(0.0)
+        animation.setEndValue(1.0)
+        animation.setEasingCurve(QEasingCurve.Type.OutCubic)
+        animation.finished.connect(lambda: self._finish_page_fade(page, animation))
+        self._page_effect = effect
+        self._page_animation = animation
+        self._fade_page_widget = page
+        animation.start()
+
+    def _finish_page_fade(self, page: QWidget, animation: QPropertyAnimation) -> None:
+        try:
+            page.setGraphicsEffect(None)
+        except RuntimeError:
+            pass
+        if self._page_animation is animation:
+            self._page_animation = None
+            self._page_effect = None
+            self._fade_page_widget = None
+        animation.deleteLater()
+
+    def _clear_page_fade(self) -> None:
+        if self._page_animation is not None:
+            animation = self._page_animation
+            self._page_animation = None
+            animation.stop()
+            animation.deleteLater()
+        if self._fade_page_widget is not None:
+            try:
+                self._fade_page_widget.setGraphicsEffect(None)
+            except RuntimeError:
+                pass
+        self._page_effect = None
+        self._fade_page_widget = None
 
     def refresh_current(self) -> None:
         page = self._pages.get(self._current_page)
@@ -338,6 +398,9 @@ class MainWindow(QMainWindow):
             button.setIcon(icons.icon(icon_name, 18, color))
         try:
             self.logo_label.setPixmap(icons.logo(34))
+            glow_color = QColor(palette.accent)
+            glow_color.setAlpha(115)
+            self._logo_glow.setColor(glow_color)
         except Exception:
             pass
 
@@ -507,11 +570,15 @@ class MainWindow(QMainWindow):
             self.top_status_label.setText(text)
             self.sidebar_status.setText(
                 "Monitoring active" if running else "Local analysis only")
+            palette = theme.current_palette()
+            self.status_dot.setStyleSheet(
+                f"color: {palette.accent if running else palette.faint};"
+                " font-size: 14px;")
         except Exception:
             log.debug("Could not refresh top status", exc_info=True)
 
     def _on_notification_banner_action(self) -> None:
-        self.banner.hide()
+        self.banner.dismiss()
 
     # ------------------------------------------------------------------ theme
     def _apply_appearance(self) -> None:
@@ -536,6 +603,7 @@ class MainWindow(QMainWindow):
         if self._rebuilding:
             return
         self._rebuilding = True
+        self._clear_page_fade()
         current = self._current_page
         try:
             for page_id, page in list(self._pages.items()):
@@ -596,6 +664,6 @@ class MainWindow(QMainWindow):
 
     def keyPressEvent(self, event) -> None:  # noqa: N802
         if event.key() == Qt.Key.Key_Escape and self.banner.isVisible():
-            self.banner.hide()
+            self.banner.dismiss()
             return
         super().keyPressEvent(event)
