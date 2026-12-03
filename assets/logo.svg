@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#19E39A"/>
+      <stop offset="1" stop-color="#0E9C6A"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <path d="M128 16 L220 50 L220 124 C220 186 178 228 128 244 C78 228 36 186 36 124 L36 50 Z"
+        fill="#0D1A16" stroke="url(#g)" stroke-width="6" filter="url(#glow)"/>
+  <path d="M128 38 L200 64 L200 124 C200 174 168 207 128 220 C88 207 56 174 56 124 L56 64 Z"
+        fill="none" stroke="#16C784" stroke-width="1.6" opacity="0.35"/>
+  <path d="M158 94 C148 82 116 80 104 94 C92 108 108 120 126 124 C146 129 162 139 150 156 C138 172 102 170 90 156"
+        fill="none" stroke="url(#g)" stroke-width="15" stroke-linecap="round"/>
+  <circle cx="128" cy="76" r="3.2" fill="#16C784"/>
+  <path d="M128 80v10M128 196v-10" stroke="#16C784" stroke-width="2.2" opacity="0.7"/>
+  <circle cx="70" cy="196" r="2.4" fill="#16C784" opacity="0.7"/>
+  <circle cx="186" cy="196" r="2.4" fill="#16C784" opacity="0.7"/>
+  <path d="M72 196h24M160 196h24" stroke="#16C784" stroke-width="1.6" opacity="0.45"/>
+</svg>

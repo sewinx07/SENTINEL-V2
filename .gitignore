@@ -1,0 +1,39 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# SENTINEL runtime state (never commit local evidence)
+config/settings.json
+config/*.corrupt
+data/
+logs/
+cache/
+quarantine_storage/
+reports_output/
+*.db
+*.db-wal
+*.db-shm
+*.log
+
+# Packaging output
+build/
+dist/
+*.spec.bak
+
+# Editors and OS files
+.idea/
+.vscode/
+*.swp
+Thumbs.db
+desktop.ini

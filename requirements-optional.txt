@@ -1,0 +1,4 @@
+# Optional YARA support.
+# On Python versions without a prebuilt wheel this may need the Microsoft C++
+# Build Tools. SENTINEL runs without YARA and reports it as unavailable.
+yara-python>=4.5,<5

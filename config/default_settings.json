@@ -1,0 +1,116 @@
+{
+  "general": {
+    "first_run": true,
+    "language": "en",
+    "start_page": "dashboard",
+    "confirm_exit": true,
+    "check_updates": false
+  },
+  "appearance": {
+    "theme": "dark",
+    "accent": "#16C784",
+    "sidebar_collapsed": false,
+    "font_scale": 1.0,
+    "density": "comfortable"
+  },
+  "scan": {
+    "max_file_size_mb": 64,
+    "max_files": 0,
+    "hash_cache": true,
+    "hash_algorithms": ["sha256", "sha1"],
+    "follow_symlinks": false,
+    "include_hidden": true,
+    "yara_enabled": true,
+    "yara_rules_dir": "yara_rules",
+    "quick_scan_paths": [
+      "%USERPROFILE%\\Downloads",
+      "%USERPROFILE%\\Desktop",
+      "%LOCALAPPDATA%\\Temp",
+      "%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup",
+      "%PROGRAMDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup"
+    ],
+    "full_scan_paths": ["%SYSTEMDRIVE%\\"],
+    "max_depth": 0,
+    "exclude_system_dirs": true,
+    "entropy_threshold": 7.2
+  },
+  "monitoring": {
+    "enabled_paths": [
+      "%USERPROFILE%\\Downloads",
+      "%USERPROFILE%\\Desktop",
+      "%LOCALAPPDATA%\\Temp"
+    ],
+    "watch_processes": true,
+    "watch_persistence": true,
+    "process_poll_seconds": 4,
+    "persistence_poll_seconds": 60,
+    "max_events": 5000,
+    "ignore_patterns": ["*.tmp", "~$*", "*.crdownload", "*.partial", "pagefile.sys", "*.log"]
+  },
+  "exclusions": {
+    "patterns": [],
+    "paths": []
+  },
+  "notifications": {
+    "enabled": true,
+    "scan_complete": true,
+    "findings": true,
+    "monitoring_alerts": true,
+    "errors": true,
+    "min_severity": "low",
+    "desktop_toasts": false
+  },
+  "ai": {
+    "enabled": false,
+    "provider": "ollama",
+    "local": {
+      "base_url": "http://127.0.0.1:11434",
+      "model": "llama3.1",
+      "timeout_seconds": 120
+    },
+    "remote": {
+      "enabled": false,
+      "base_url": "",
+      "model": "",
+      "api_key": "",
+      "consent": false,
+      "timeout_seconds": 90
+    },
+    "max_evidence_chars": 12000,
+    "store_history": true
+  },
+  "threat_intel": {
+    "enabled": false,
+    "provider": "virustotal",
+    "api_key": "",
+    "consent": false,
+    "timeout_seconds": 20,
+    "cache_hours": 24
+  },
+  "quarantine": {
+    "encrypt": true,
+    "confirm_restore": true,
+    "keep_metadata": true
+  },
+  "privacy": {
+    "mask_usernames": false,
+    "include_command_lines": true,
+    "redact_paths_in_reports": false
+  },
+  "database": {
+    "backup_on_start": false,
+    "retention_days": 180,
+    "max_backups": 5
+  },
+  "logging": {
+    "level": "INFO",
+    "max_bytes": 2097152,
+    "backup_count": 5
+  },
+  "advanced": {
+    "defender_timeout_seconds": 120,
+    "powershell_timeout_seconds": 60,
+    "signature_check_enabled": true,
+    "show_experimental": false
+  }
+}
